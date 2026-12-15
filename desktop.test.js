@@ -8,3 +8,9 @@ test('desktop rejects remote, credential-bearing, and non-http endpoints before 
 test('instrumented native launch requires explicit opt-in', async () => {
   await assert.rejects(launchDesktop(), /instrument:true/);
 });
+test('default install folder needs LOCALAPPDATA and says so', async () => {
+  const saved = process.env.LOCALAPPDATA;
+  delete process.env.LOCALAPPDATA;
+  try { await assert.rejects(launchDesktop({instrument:true}), /LOCALAPPDATA is not set/); }
+  finally { if (saved !== undefined) process.env.LOCALAPPDATA = saved; }
+});

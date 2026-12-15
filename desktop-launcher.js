@@ -4,9 +4,16 @@ import path from 'node:path';
 import os from 'node:os';
 import {connectDesktop} from './desktop.js';
 
+/** Where the Windows installer puts Freebuff. Resolved only when needed, so other platforms get a clear error. */
+function defaultSource() {
+  if (!process.env.LOCALAPPDATA) throw new Error('LOCALAPPDATA is not set; pass source: the folder that holds Freebuff.exe');
+  return path.join(process.env.LOCALAPPDATA, 'Programs', '@codebufffreebuff-desktop');
+}
+
 /** Instrument a private copy, never the installed app or its user profile. */
-export async function launchDesktop({instrument = false, source = path.join(process.env.LOCALAPPDATA, 'Programs', '@codebufffreebuff-desktop'), directory, signal = AbortSignal.timeout(60000)} = {}) {
+export async function launchDesktop({instrument = false, source, directory, signal = AbortSignal.timeout(60000)} = {}) {
   if (!instrument) throw new Error('Packaged Freebuff refuses debugging; pass instrument:true to create an isolated SDK copy');
+  source ??= defaultSource();
   const {extractAll, createPackage} = await import('@electron/asar');
   const root = directory ? path.resolve(directory) : await fs.mkdtemp(path.join(os.tmpdir(), 'freebuff-native-sdk-'));
   if (directory) await fs.mkdir(root); // Fail rather than reuse or overwrite an existing directory.
